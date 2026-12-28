@@ -1,0 +1,16 @@
+{
+  "name": "task-tracker",
+  "version": "1.0.0",
+  "description": "Full-stack Task Tracker — ALAB Technology take-home assessment",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "install:all": "npm ci --prefix server && npm ci --prefix client",
+    "seed": "npm run seed --prefix server",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
