@@ -7,6 +7,7 @@ import {
   TASK_SEARCH_MAX,
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
+  MAX_PAGE,
   STATUS_MESSAGE,
   PRIORITY_MESSAGE,
 } from '../constants/task.js';
@@ -31,8 +32,15 @@ const descriptionField = z
 const statusField = z.enum(TASK_STATUSES, { errorMap: () => ({ message: STATUS_MESSAGE }) });
 const priorityField = z.enum(TASK_PRIORITIES, { errorMap: () => ({ message: PRIORITY_MESSAGE }) });
 
-// Accept an ISO string or a date-only string; coerce to Date
-const dueDateField = z.coerce.date().nullable();
+// Accepts an ISO string or a date-only string ("2031-05-20") and returns a
+// Date, or null to clear the due date. The string check comes first because
+// z.coerce.date() alone runs `new Date(value)` on anything, which turns 0 or
+// true into a date in 1970 and stores it without complaint. `.pipe()` is the
+// documented way to constrain the input before a coercion.
+const dueDateField = z
+  .string({ invalid_type_error: 'Due date must be a date string such as 2031-05-20' })
+  .pipe(z.coerce.date())
+  .nullable();
 
 // ── Create ─────────────────────────────────────────────────────────────────
 
@@ -75,7 +83,10 @@ export const listTasksQuerySchema = z.object({
     errorMap: () => ({ message: 'sortOrder must be asc or desc' }),
   }).optional().default('asc'),
 
-  page: z.coerce.number().int().min(1, 'Page must be >= 1').optional().default(1),
+  // Capped because skip = (page - 1) * limit: an absurd page (1e308, or
+  // beyond the safe-integer range) turned into a meaningless skip value
+  // instead of an error. 10,000 pages x 100 items is far past any real list.
+  page: z.coerce.number().int().min(1, 'Page must be >= 1').max(MAX_PAGE, `Page cannot exceed ${MAX_PAGE}`).optional().default(1),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE, `Limit cannot exceed ${MAX_PAGE_SIZE}`).optional().default(DEFAULT_PAGE_SIZE),
 });
 

@@ -13,6 +13,7 @@ export const TASK_SEARCH_MAX = 200;
 
 export const DEFAULT_PAGE_SIZE = 10;
 export const MAX_PAGE_SIZE = 100;
+export const MAX_PAGE = 10_000;
 
 // "todo, in-progress, or done": derived from the lists above so the wording
 // can never disagree with the values that are actually accepted.
