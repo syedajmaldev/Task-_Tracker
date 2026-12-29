@@ -1,11 +1,14 @@
+import type { TaskStatus, TaskPriority } from '../constants/task';
+
 export interface User {
   id: string;
   name: string;
   email: string;
 }
 
-export type TaskStatus = 'todo' | 'in-progress' | 'done';
-export type TaskPriority = 'low' | 'medium' | 'high';
+// Defined next to their label maps in constants/task.ts; re-exported so the
+// rest of the app keeps importing every type from '../types'.
+export type { TaskStatus, TaskPriority };
 
 export interface Task {
   _id: string;

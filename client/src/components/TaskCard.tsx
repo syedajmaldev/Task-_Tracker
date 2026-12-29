@@ -1,3 +1,4 @@
+import { STATUS_LABELS, type TaskPriority } from '../constants/task';
 import type { Task } from '../types';
 
 interface Props {
@@ -6,13 +7,7 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  todo:          'To Do',
-  'in-progress': 'In Progress',
-  done:          'Done',
-};
-
-const PRIORITY_CLASS: Record<string, string> = {
+const PRIORITY_CLASS: Record<TaskPriority, string> = {
   low:    'priority-low',
   medium: 'priority-medium',
   high:   'priority-high',
@@ -37,7 +32,7 @@ export default function TaskCard({ task, onEdit, onDelete }: Props) {
     <article className={`task-card ${isOverdue ? 'task-overdue' : ''}`}>
       <div className="task-card-header">
         <span className={`badge badge-status badge-${task.status}`}>
-          {STATUS_LABEL[task.status] ?? task.status}
+          {STATUS_LABELS[task.status]}
         </span>
         <span className={`badge badge-priority ${PRIORITY_CLASS[task.priority]}`}>
           {task.priority}

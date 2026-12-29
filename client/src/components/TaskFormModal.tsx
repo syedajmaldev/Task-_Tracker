@@ -4,6 +4,14 @@ import {
   useRef,
   type FormEvent,
 } from 'react';
+import {
+  TASK_STATUSES,
+  TASK_PRIORITIES,
+  STATUS_LABELS,
+  PRIORITY_LABELS,
+  isTaskStatus,
+  isTaskPriority,
+} from '../constants/task';
 import type { Task, TaskStatus, TaskPriority } from '../types';
 
 interface FormState {
@@ -126,13 +134,14 @@ export default function TaskFormModal({ task, onSave, onClose }: Props) {
                 <select
                   id="m-status"
                   value={form.status}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, status: e.target.value as TaskStatus }))
-                  }
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    if (isTaskStatus(value)) setForm((f) => ({ ...f, status: value }));
+                  }}
                 >
-                  <option value="todo">To Do</option>
-                  <option value="in-progress">In Progress</option>
-                  <option value="done">Done</option>
+                  {TASK_STATUSES.map((status) => (
+                    <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+                  ))}
                 </select>
               </div>
 
@@ -141,13 +150,14 @@ export default function TaskFormModal({ task, onSave, onClose }: Props) {
                 <select
                   id="m-priority"
                   value={form.priority}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, priority: e.target.value as TaskPriority }))
-                  }
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    if (isTaskPriority(value)) setForm((f) => ({ ...f, priority: value }));
+                  }}
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  {TASK_PRIORITIES.map((priority) => (
+                    <option key={priority} value={priority}>{PRIORITY_LABELS[priority]}</option>
+                  ))}
                 </select>
               </div>
             </div>

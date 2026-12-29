@@ -1,19 +1,15 @@
+import { STATUS_LABELS, type TaskStatus } from '../constants/task';
 import type { StatusStat } from '../types';
 
 interface Props {
   stats: StatusStat[];
 }
 
-const LABELS: Record<string, string> = {
-  todo:        'To Do',
-  'in-progress': 'In Progress',
-  done:        'Done',
-};
-
-const STATUS_CLASS: Record<string, string> = {
-  todo:        'stat-todo',
+// CSS hooks for the coloured top border of each summary tile.
+const STATUS_CLASS: Record<TaskStatus, string> = {
+  todo: 'stat-todo',
   'in-progress': 'stat-inprogress',
-  done:        'stat-done',
+  done: 'stat-done',
 };
 
 export default function TaskSummary({ stats }: Props) {
@@ -22,9 +18,9 @@ export default function TaskSummary({ stats }: Props) {
   return (
     <div className="summary-bar" role="region" aria-label="Task summary">
       {stats.map(({ status, count }) => (
-        <div key={status} className={`summary-stat ${STATUS_CLASS[status] ?? ''}`}>
+        <div key={status} className={`summary-stat ${STATUS_CLASS[status]}`}>
           <span className="stat-count">{count}</span>
-          <span className="stat-label">{LABELS[status] ?? status}</span>
+          <span className="stat-label">{STATUS_LABELS[status]}</span>
         </div>
       ))}
       <div className="summary-stat stat-total">
