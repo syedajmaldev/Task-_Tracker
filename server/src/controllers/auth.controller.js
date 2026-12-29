@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
-import { createError } from '../middleware/errorHandler.js';
+import { createError } from '../utils/httpError.js';
 
 /** Sign a JWT scoped to userId */
 function signToken(userId) {

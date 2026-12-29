@@ -1,3 +1,5 @@
+import { RequestValidationError } from '../utils/httpError.js';
+
 /**
  * Zod validation middleware factory.
  *
@@ -11,19 +13,22 @@ export function validate(schema, source = 'body') {
   return (req, res, next) => {
     const result = schema.safeParse(req[source]);
     if (!result.success) {
-      const err = new Error('Validation failed');
-      err.name = 'ZodValidationError';
-      err.errors = result.error.issues.map((issue) => ({
-        field: issue.path.join('.'),
-        message: issue.message,
-      }));
-      return next(err);
+      return next(new RequestValidationError(
+        result.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        }))
+      ));
     }
-    // Replace raw input with parsed (coerced + stripped) data.
-    // Express 5 exposes req.query as a getter-only accessor, so a plain
-    // `req.query = ...` throws a TypeError. Defining an own property on the
-    // request instance shadows that accessor (and works for body/params too).
-    // `writable` stays true because the router reassigns req.params per layer.
+
+    // Swap the raw input for the parsed data (coerced, defaults applied,
+    // unknown keys stripped) so controllers only ever see validated values.
+    //
+    // Why defineProperty and not `req[source] = result.data`: Express 5 made
+    // `req.query` a getter-only accessor, so plain assignment throws a
+    // TypeError and every request with a query string would answer 500. An
+    // own property on the request shadows that accessor. It stays `writable`
+    // because the router reassigns `req.params` for each matched layer.
     Object.defineProperty(req, source, {
       value: result.data,
       writable: true,

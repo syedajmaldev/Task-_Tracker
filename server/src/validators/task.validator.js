@@ -1,63 +1,59 @@
 import { z } from 'zod';
+import {
+  TASK_STATUSES,
+  TASK_PRIORITIES,
+  TASK_TITLE_MAX,
+  TASK_DESCRIPTION_MAX,
+  TASK_SEARCH_MAX,
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  STATUS_MESSAGE,
+  PRIORITY_MESSAGE,
+} from '../constants/task.js';
 
-const STATUS_VALUES = ['todo', 'in-progress', 'done'];
-const PRIORITY_VALUES = ['low', 'medium', 'high'];
 const SORT_VALUES = ['asc', 'desc'];
 
-// ── Create / full-update ───────────────────────────────────────────────────
+// ── Shared field definitions ───────────────────────────────────────────────
 
-export const createTaskSchema = z.object({
-  title: z
-    .string({ required_error: 'Title is required' })
+/** `params` carries `required_error` for create, where a missing title needs its own message. */
+const titleField = (params) =>
+  z
+    .string(params)
     .trim()
     .min(1, 'Title cannot be empty')
-    .max(200, 'Title cannot exceed 200 characters'),
+    .max(TASK_TITLE_MAX, `Title cannot exceed ${TASK_TITLE_MAX} characters`);
 
-  description: z
-    .string()
-    .trim()
-    .max(2000, 'Description cannot exceed 2000 characters')
-    .optional()
-    .default(''),
+const descriptionField = z
+  .string()
+  .trim()
+  .max(TASK_DESCRIPTION_MAX, `Description cannot exceed ${TASK_DESCRIPTION_MAX} characters`);
 
-  status: z.enum(STATUS_VALUES, {
-    errorMap: () => ({ message: 'Status must be todo, in-progress, or done' }),
-  }).optional().default('todo'),
+const statusField = z.enum(TASK_STATUSES, { errorMap: () => ({ message: STATUS_MESSAGE }) });
+const priorityField = z.enum(TASK_PRIORITIES, { errorMap: () => ({ message: PRIORITY_MESSAGE }) });
 
-  priority: z.enum(PRIORITY_VALUES, {
-    errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
-  }).optional().default('medium'),
+// Accept an ISO string or a date-only string; coerce to Date
+const dueDateField = z.coerce.date().nullable();
 
-  // Accept ISO string or Date; coerce to Date
-  dueDate: z.coerce.date().nullable().optional().default(null),
+// ── Create ─────────────────────────────────────────────────────────────────
+
+export const createTaskSchema = z.object({
+  title: titleField({ required_error: 'Title is required' }),
+  description: descriptionField.optional().default(''),
+  status: statusField.optional().default('todo'),
+  priority: priorityField.optional().default('medium'),
+  dueDate: dueDateField.optional().default(null),
 });
 
 // ── Partial update (all fields optional) ──────────────────────────────────
 
 export const updateTaskSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, 'Title cannot be empty')
-    .max(200, 'Title cannot exceed 200 characters')
-    .optional(),
-
-  description: z
-    .string()
-    .trim()
-    .max(2000, 'Description cannot exceed 2000 characters')
-    .optional(),
-
-  status: z.enum(STATUS_VALUES, {
-    errorMap: () => ({ message: 'Status must be todo, in-progress, or done' }),
-  }).optional(),
-
-  priority: z.enum(PRIORITY_VALUES, {
-    errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
-  }).optional(),
-
-  dueDate: z.coerce.date().nullable().optional(),
+  title: titleField().optional(),
+  description: descriptionField.optional(),
+  status: statusField.optional(),
+  priority: priorityField.optional(),
+  dueDate: dueDateField.optional(),
 }).refine(
+  // An empty PATCH is almost certainly a client bug; say so instead of "succeeding".
   (data) => Object.keys(data).length > 0,
   { message: 'At least one field must be provided for update' }
 );
@@ -65,13 +61,13 @@ export const updateTaskSchema = z.object({
 // ── List query params ──────────────────────────────────────────────────────
 
 export const listTasksQuerySchema = z.object({
-  search: z.string().trim().max(200).optional(),
+  search: z.string().trim().max(TASK_SEARCH_MAX).optional(),
 
-  status: z.enum(STATUS_VALUES, {
+  status: z.enum(TASK_STATUSES, {
     errorMap: () => ({ message: 'Invalid status filter' }),
   }).optional(),
 
-  priority: z.enum(PRIORITY_VALUES, {
+  priority: z.enum(TASK_PRIORITIES, {
     errorMap: () => ({ message: 'Invalid priority filter' }),
   }).optional(),
 
@@ -80,11 +76,13 @@ export const listTasksQuerySchema = z.object({
   }).optional().default('asc'),
 
   page: z.coerce.number().int().min(1, 'Page must be >= 1').optional().default(1),
-  limit: z.coerce.number().int().min(1).max(100, 'Limit cannot exceed 100').optional().default(10),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE, `Limit cannot exceed ${MAX_PAGE_SIZE}`).optional().default(DEFAULT_PAGE_SIZE),
 });
 
 // ── Param validators ───────────────────────────────────────────────────────
 
+// Exactly 24 hex characters. mongoose.isValidObjectId is looser (it also
+// accepts any 12-character string), which would let junk reach the query.
 export const mongoIdParamSchema = z.object({
   id: z
     .string()

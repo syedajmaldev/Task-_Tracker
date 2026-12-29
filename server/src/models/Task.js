@@ -1,4 +1,11 @@
 import mongoose from 'mongoose';
+import {
+  TASK_STATUSES,
+  TASK_PRIORITIES,
+  TASK_TITLE_MAX,
+  STATUS_MESSAGE,
+  PRIORITY_MESSAGE,
+} from '../constants/task.js';
 
 const { Schema, model } = mongoose;
 
@@ -25,7 +32,7 @@ const taskSchema = new Schema(
       type: String,
       required: [true, 'Title is required'],
       trim: true,
-      maxlength: [200, 'Title cannot exceed 200 characters'],
+      maxlength: [TASK_TITLE_MAX, `Title cannot exceed ${TASK_TITLE_MAX} characters`],
     },
     description: {
       type: String,
@@ -35,16 +42,16 @@ const taskSchema = new Schema(
     status: {
       type: String,
       enum: {
-        values: ['todo', 'in-progress', 'done'],
-        message: 'Status must be todo, in-progress, or done',
+        values: TASK_STATUSES,
+        message: STATUS_MESSAGE,
       },
       default: 'todo',
     },
     priority: {
       type: String,
       enum: {
-        values: ['low', 'medium', 'high'],
-        message: 'Priority must be low, medium, or high',
+        values: TASK_PRIORITIES,
+        message: PRIORITY_MESSAGE,
       },
       default: 'medium',
     },

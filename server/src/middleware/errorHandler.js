@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { RequestValidationError } from '../utils/httpError.js';
 
 /**
  * Centralized error-handling middleware.
@@ -45,10 +46,10 @@ export function errorHandler(err, req, res, next) {
   }
 
   // ── Zod validation (surfaced via validate middleware) ──────────────────────
-  if (err.name === 'ZodValidationError') {
+  if (err instanceof RequestValidationError) {
     return res.status(422).json({
       success: false,
-      message: 'Validation failed',
+      message: err.message,
       errors: err.errors,
     });
   }
@@ -68,14 +69,4 @@ export function errorHandler(err, req, res, next) {
     message: err.message || 'An unexpected error occurred',
     ...(isDev && { stack: err.stack }),
   });
-}
-
-/**
- * Factory — throw an error with a specific HTTP status code.
- * Usage: throw createError(404, 'Task not found')
- */
-export function createError(statusCode, message) {
-  const err = new Error(message);
-  err.statusCode = statusCode;
-  return err;
 }

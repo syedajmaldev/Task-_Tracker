@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
-import { createError } from './errorHandler.js';
+import { createError } from '../utils/httpError.js';
 
 /**
  * Verifies the Bearer JWT in the Authorization header.

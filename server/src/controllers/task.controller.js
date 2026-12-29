@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { Task } from '../models/Task.js';
-import { createError } from '../middleware/errorHandler.js';
+import { createError } from '../utils/httpError.js';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
