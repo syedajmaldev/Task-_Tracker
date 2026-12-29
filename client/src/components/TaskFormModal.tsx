@@ -12,6 +12,7 @@ import {
   isTaskStatus,
   isTaskPriority,
 } from '../constants/task';
+import type { CreateTaskPayload } from '../api/tasks';
 import type { Task, TaskStatus, TaskPriority } from '../types';
 import { toDateInputValue } from '../utils/date';
 
@@ -20,12 +21,13 @@ interface FormState {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
-  dueDate: string | null;
+  /** "YYYY-MM-DD" as the date input reports it, or '' when empty. */
+  dueDate: string;
 }
 
 interface Props {
   task?: Task | null;
-  onSave: (data: Partial<FormState>) => Promise<void>;
+  onSave: (data: CreateTaskPayload) => Promise<void>;
   onClose: () => void;
 }
 

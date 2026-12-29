@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getApiErrorMessage } from '../api/errors';
+import type { CreateTaskPayload } from '../api/tasks';
 import { useAuth } from '../hooks/useAuth';
 import { useTasks } from '../hooks/useTasks';
 import TaskCard from '../components/TaskCard';
@@ -21,8 +22,10 @@ export default function DashboardPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [actionError, setActionError] = useState('');
 
-  // Initial fetch
-  useEffect(() => { fetchTasks(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Initial fetch. fetchTasks keeps one identity for the life of the page, so
+  // this runs once on mount (twice under React StrictMode in development, the
+  // second call cancelling the first).
+  useEffect(() => { void fetchTasks(); }, [fetchTasks]);
 
   const openCreate = useCallback(() => {
     setEditingTask(null);
@@ -40,16 +43,16 @@ export default function DashboardPage() {
   }, []);
 
   const handleSave = useCallback(
-    async (formData: Partial<{ title: string; description: string; status: Task['status']; priority: Task['priority']; dueDate: string | null }>) => {
+    async (formData: CreateTaskPayload) => {
       setActionError('');
       try {
         if (editingTask) {
           await updateTask(editingTask._id, formData);
         } else {
-          await createTask(formData as Parameters<typeof createTask>[0]);
+          await createTask(formData);
         }
         closeModal();
-        fetchTasks();
+        void fetchTasks();
       } catch (err: unknown) {
         setActionError(getApiErrorMessage(err, 'Failed to save task'));
       }
@@ -63,7 +66,7 @@ export default function DashboardPage() {
       setActionError('');
       try {
         await deleteTask(id);
-        fetchTasks();
+        void fetchTasks();
       } catch (err: unknown) {
         setActionError(getApiErrorMessage(err, 'Failed to delete task'));
       }
