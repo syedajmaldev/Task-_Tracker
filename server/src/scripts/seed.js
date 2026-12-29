@@ -1,17 +1,23 @@
 /**
- * Seed script — idempotent, safe to run multiple times.
+ * Seed script: idempotent, safe to run multiple times.
  *
- * Creates two users (alice & bob) with sample tasks.
- * Never overwrites existing users; skips if they already exist.
+ * Creates two demo users (alice and bob) with sample tasks. A user that
+ * already exists is skipped entirely (no password reset, no extra tasks), so
+ * re-running changes nothing.
+ *
+ * The demo accounts share a public, documented password. That is fine on a
+ * development machine and exactly wrong for a real database, so the script
+ * refuses to run when NODE_ENV=production.
  *
  * Usage:  npm run seed   (from server/)
  */
 
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
+import { connectDB } from '../config/db.js';
 import { User } from '../models/User.js';
 import { Task } from '../models/Task.js';
+import { hashPassword } from '../services/auth.service.js';
 
 const SEED_USERS = [
   { name: 'Alice Demo',    email: 'alice@example.com', password: 'Password123!' },
@@ -29,45 +35,51 @@ const TASK_TEMPLATES = [
   { title: 'Fix mobile nav overflow bug',     description: 'Hamburger menu clips on small screens',     status: 'todo',        priority: 'medium', daysFromNow: 1  },
 ];
 
-function daysFromNow(n) {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d;
+/**
+ * A due date n days from today, as date-only data: midnight UTC, the same
+ * shape the API stores for a date typed into the form ("2031-05-20"). It is
+ * built from the local calendar date, so "tomorrow" means tomorrow for the
+ * person running the seed.
+ */
+function dueDateInDays(n) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + n));
 }
 
 async function seed() {
-  if (!env.mongodbUri) throw new Error('MONGODB_URI is not set');
+  if (env.isProduction) {
+    throw new Error('Refusing to seed: NODE_ENV is "production" and the demo accounts use a public password');
+  }
 
-  await mongoose.connect(env.mongodbUri);
-  console.log('[seed] Connected to MongoDB');
+  await connectDB();
 
-  for (const userData of SEED_USERS) {
-    const existing = await User.findOne({ email: userData.email });
-    if (existing) {
-      console.log(`[seed] User ${userData.email} already exists — skipping`);
+  for (const { password, ...profile } of SEED_USERS) {
+    if (await User.exists({ email: profile.email })) {
+      console.log(`[seed] User ${profile.email} already exists - skipping`);
       continue;
     }
 
-    const hash = await bcrypt.hash(userData.password, 12);
-    const user = await User.create({ ...userData, password: hash });
+    const user = await User.create({ ...profile, password: await hashPassword(password) });
     console.log(`[seed] Created user: ${user.email}`);
 
-    // Assign tasks to this user
-    const tasks = TASK_TEMPLATES.map((t) => ({
-      ...t,
+    const tasks = TASK_TEMPLATES.map(({ daysFromNow, ...task }) => ({
+      ...task,
       userId: user._id,
-      dueDate: daysFromNow(t.daysFromNow),
+      dueDate: dueDateInDays(daysFromNow),
     }));
-
     await Task.insertMany(tasks);
     console.log(`[seed]   Inserted ${tasks.length} tasks for ${user.email}`);
   }
 
-  console.log('[seed] Done ✓');
-  await mongoose.disconnect();
+  console.log('[seed] Done');
 }
 
-seed().catch((err) => {
+try {
+  await seed();
+} catch (err) {
   console.error('[seed] Error:', err.message);
-  process.exit(1);
-});
+  process.exitCode = 1;
+} finally {
+  // Always release the connection so the process can exit on its own.
+  await mongoose.disconnect();
+}
