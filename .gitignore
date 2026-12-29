@@ -34,3 +34,6 @@ Thumbs.db
 # Coverage
 coverage/
 .nyc_output/
+
+# Browser-automation output (Playwright snapshots, console logs, screenshots)
+.playwright-mcp/
