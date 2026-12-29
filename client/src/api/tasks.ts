@@ -12,11 +12,11 @@ export type CreateTaskPayload = {
 export type UpdateTaskPayload = Partial<CreateTaskPayload>;
 
 export const tasksApi = {
-  list: (filters: Partial<TaskFilters>) =>
-    api.get<ApiResponse<PaginatedTasks>>('/tasks', { params: filters }),
+  list: (filters: Partial<TaskFilters>, signal?: AbortSignal) =>
+    api.get<ApiResponse<PaginatedTasks>>('/tasks', { params: filters, signal }),
 
-  stats: () =>
-    api.get<ApiResponse<StatusStat[]>>('/tasks/stats/by-status'),
+  stats: (signal?: AbortSignal) =>
+    api.get<ApiResponse<StatusStat[]>>('/tasks/stats/by-status', { signal }),
 
   getById: (id: string) =>
     api.get<ApiResponse<Task>>(`/tasks/${id}`),

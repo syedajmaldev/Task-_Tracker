@@ -35,7 +35,8 @@ export function useTasks() {
     setFilters(active);
 
     abortRef.current?.abort();
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
@@ -43,9 +44,11 @@ export function useTasks() {
       const params = Object.fromEntries(
         Object.entries(active).filter(([, v]) => v !== '')
       );
+      // The signal makes a superseded request reject with CanceledError
+      // (handled below) instead of overwriting newer results when it lands late.
       const [taskRes, statsRes] = await Promise.all([
-        tasksApi.list(params as Partial<TaskFilters>),
-        tasksApi.stats(),
+        tasksApi.list(params as Partial<TaskFilters>, controller.signal),
+        tasksApi.stats(controller.signal),
       ]);
       setState({
         data: taskRes.data.data,

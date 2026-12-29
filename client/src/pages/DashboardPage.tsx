@@ -95,10 +95,12 @@ export default function DashboardPage() {
 
         {/* ── Filters + add button ─────────────────────────────────────── */}
         <div className="toolbar">
+          {/* Not disabled while loading: disabling a focused input blurs it and
+              drops the rest of the user's typing. Superseded requests are
+              cancelled in useTasks, so concurrent changes are safe. */}
           <TaskFiltersBar
             filters={filters}
             onChange={(overrides) => fetchTasks({ ...overrides, page: 1 })}
-            disabled={loading}
           />
           <button className="btn btn-primary" onClick={openCreate}>
             + New task
