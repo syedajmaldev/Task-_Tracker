@@ -1,44 +1,22 @@
-import express from 'express';
-import cors from 'cors';
-
 import { env, assertServerEnv } from './config/env.js';
 import { connectDB } from './config/db.js';
-import authRoutes from './routes/auth.routes.js';
-import taskRoutes from './routes/task.routes.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { app } from './app.js';
 
-const app = express();
+// Process bootstrap only: validate config, connect to MongoDB, then listen.
+try {
+  assertServerEnv();
+  await connectDB();
 
-// ── Middleware ─────────────────────────────────────────────────────────────
-app.use(cors({
-  origin: env.clientOrigin,
-  credentials: true,
-}));
-app.use(express.json());
+  const server = app.listen(env.port, () => {
+    console.log(`[server] Running on http://localhost:${env.port} (${env.nodeEnv})`);
+  });
 
-// ── Routes ─────────────────────────────────────────────────────────────────
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-app.use('/api/auth',  authRoutes);
-app.use('/api/tasks', taskRoutes);
-
-// ── 404 for unmatched routes ───────────────────────────────────────────────
-app.use((_req, res) => {
-  res.status(404).json({ success: false, message: 'Route not found' });
-});
-
-// ── Centralized error handler (must be last) ───────────────────────────────
-app.use(errorHandler);
-
-// ── Start ──────────────────────────────────────────────────────────────────
-(async () => {
-  try {
-    assertServerEnv();
-    await connectDB();
-    app.listen(env.port, () => {
-      console.log(`[server] Running on http://localhost:${env.port} (${env.nodeEnv})`);
-    });
-  } catch (err) {
-    console.error('[server] Failed to start:', err.message);
+  // Listen errors (typically EADDRINUSE) arrive as an event, not an exception.
+  server.on('error', (err) => {
+    console.error('[server] Failed to listen:', err.message);
     process.exit(1);
-  }
-})();
+  });
+} catch (err) {
+  console.error('[server] Failed to start:', err.message);
+  process.exit(1);
+}
