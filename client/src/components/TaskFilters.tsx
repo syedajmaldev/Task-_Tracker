@@ -1,4 +1,5 @@
-import type { ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   TASK_STATUSES,
   TASK_PRIORITIES,
@@ -15,6 +16,9 @@ interface Props {
   onChange: (overrides: Partial<TaskFilters>) => void;
 }
 
+/** How long typing must pause before the search is sent. */
+const SEARCH_DEBOUNCE_MS = 300;
+
 /**
  * The controls are deliberately never disabled while a request is running.
  * Disabling a focused input blurs it, and everything typed after the first
@@ -22,9 +26,42 @@ interface Props {
  * useTasks cancels the superseded request.
  */
 export default function TaskFiltersBar({ filters, onChange }: Props) {
+  // The box shows what the user has typed right now; the page is told only
+  // after a pause, so typing "task 07" sends one request, not seven.
+  const [searchText, setSearchText] = useState(filters.search);
+  const debouncedSearch = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS);
+
+  // The last search value this component reported (or adopted) from the
+  // page. It tells our own echo apart from a change made elsewhere.
+  const reported = useRef(filters.search);
+
+  // onChange is a new function on every render. Reading it through a ref
+  // keeps the reporting effect below from re-running (and restarting the
+  // debounce) each time the page re-renders.
+  const onChangeRef = useRef(onChange);
+  useEffect(() => { onChangeRef.current = onChange; });
+
+  // Pause elapsed: report the typed text, unless the page already has it.
+  useEffect(() => {
+    if (debouncedSearch !== reported.current) {
+      reported.current = debouncedSearch;
+      onChangeRef.current({ search: debouncedSearch });
+    }
+  }, [debouncedSearch]);
+
+  // The search changed somewhere else (the "Clear filters" button): show it.
+  // The page echoes our own reports back as well; those are skipped, or a
+  // character typed while the request was running would be overwritten.
+  useEffect(() => {
+    if (filters.search !== reported.current) {
+      reported.current = filters.search;
+      setSearchText(filters.search);
+    }
+  }, [filters.search]);
+
   // A <select> reports a plain string. Each handler checks it against the
   // allowed values before it reaches state, instead of asserting a type.
-  const onSearch = (e: ChangeEvent<HTMLInputElement>) => onChange({ search: e.target.value });
+  const onSearch = (e: ChangeEvent<HTMLInputElement>) => setSearchText(e.target.value);
 
   const onStatus = (e: ChangeEvent<HTMLSelectElement>) => {
     const { value } = e.target;
@@ -47,7 +84,7 @@ export default function TaskFiltersBar({ filters, onChange }: Props) {
         name="search"
         type="search"
         placeholder="Search tasks…"
-        value={filters.search}
+        value={searchText}
         onChange={onSearch}
         aria-label="Search tasks"
         className="filter-input filter-search"

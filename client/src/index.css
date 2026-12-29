@@ -151,6 +151,8 @@ input.invalid, select.invalid, textarea.invalid { border-color: var(--clr-danger
 /* ── States ───────────────────────────────────────────────────────────────── */
 .state-msg { text-align: center; color: var(--clr-muted); padding: 48px 0; }
 .empty-state { text-align: center; padding: 48px 0; color: var(--clr-muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Previous results while the next ones load: dimmed, and not clickable so a stale card can't be edited or deleted. */
+.is-refreshing { opacity: .55; pointer-events: none; transition: opacity .15s; }
 
 /* ── Pagination ───────────────────────────────────────────────────────────── */
 .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px; }

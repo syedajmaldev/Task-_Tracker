@@ -113,45 +113,53 @@ export default function DashboardPage() {
         )}
 
         {/* ── Task list ────────────────────────────────────────────────── */}
-        {loading && <p className="state-msg">Loading…</p>}
+        {/* Only the very first load shows a placeholder. After that the previous
+            results stay on screen, dimmed and not clickable, while the next
+            ones arrive: typing or filtering no longer blanks the list and
+            makes the page jump. */}
+        {loading && !data && <p className="state-msg">Loading…</p>}
 
-        {!loading && !error && data?.items.length === 0 && (
-          <div className="empty-state">
-            <p>No tasks found.</p>
-            {(filters.search || filters.status || filters.priority) ? (
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => fetchTasks({ search: '', status: '', priority: '', page: 1 })}
-              >
-                Clear filters
-              </button>
+        {data && (
+          <div className={loading ? 'is-refreshing' : undefined} aria-busy={loading}>
+            {data.items.length === 0 ? (
+              !error && (
+                <div className="empty-state">
+                  <p>No tasks found.</p>
+                  {(filters.search || filters.status || filters.priority) ? (
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => fetchTasks({ search: '', status: '', priority: '', page: 1 })}
+                    >
+                      Clear filters
+                    </button>
+                  ) : (
+                    <button className="btn btn-primary btn-sm" onClick={openCreate}>
+                      Create your first task
+                    </button>
+                  )}
+                </div>
+              )
             ) : (
-              <button className="btn btn-primary btn-sm" onClick={openCreate}>
-                Create your first task
-              </button>
+              <>
+                <div className="task-grid">
+                  {data.items.map((task) => (
+                    <TaskCard
+                      key={task._id}
+                      task={task}
+                      onEdit={openEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+                </div>
+
+                <Pagination
+                  page={data.page}
+                  totalPages={data.totalPages}
+                  onPageChange={(p) => fetchTasks({ page: p })}
+                />
+              </>
             )}
           </div>
-        )}
-
-        {!loading && data && data.items.length > 0 && (
-          <>
-            <div className="task-grid">
-              {data.items.map((task) => (
-                <TaskCard
-                  key={task._id}
-                  task={task}
-                  onEdit={openEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-
-            <Pagination
-              page={data.page}
-              totalPages={data.totalPages}
-              onPageChange={(p) => fetchTasks({ page: p })}
-            />
-          </>
         )}
       </main>
 
