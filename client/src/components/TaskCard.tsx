@@ -1,5 +1,6 @@
 import { STATUS_LABELS, type TaskPriority } from '../constants/task';
 import type { Task } from '../types';
+import { formatDueDate, isOverdue } from '../utils/date';
 
 interface Props {
   task: Task;
@@ -13,23 +14,11 @@ const PRIORITY_CLASS: Record<TaskPriority, string> = {
   high:   'priority-high',
 };
 
-function formatDueDate(dateStr: string | null): string {
-  if (!dateStr) return '—';
-  return new Intl.DateTimeFormat('en-AU', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(dateStr));
-}
-
 export default function TaskCard({ task, onEdit, onDelete }: Props) {
-  const isOverdue =
-    task.dueDate
-    && task.status !== 'done'
-    && new Date(task.dueDate) < new Date();
+  const overdue = isOverdue(task.dueDate, task.status);
 
   return (
-    <article className={`task-card ${isOverdue ? 'task-overdue' : ''}`}>
+    <article className={`task-card ${overdue ? 'task-overdue' : ''}`}>
       <div className="task-card-header">
         <span className={`badge badge-status badge-${task.status}`}>
           {STATUS_LABELS[task.status]}
@@ -46,9 +35,9 @@ export default function TaskCard({ task, onEdit, onDelete }: Props) {
       )}
 
       <div className="task-meta">
-        <span className={`task-due ${isOverdue ? 'overdue-label' : ''}`}>
+        <span className={`task-due ${overdue ? 'overdue-label' : ''}`}>
           Due: {formatDueDate(task.dueDate)}
-          {isOverdue && ' — overdue'}
+          {overdue && ' — overdue'}
         </span>
       </div>
 

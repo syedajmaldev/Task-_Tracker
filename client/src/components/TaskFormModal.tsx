@@ -13,6 +13,7 @@ import {
   isTaskPriority,
 } from '../constants/task';
 import type { Task, TaskStatus, TaskPriority } from '../types';
+import { toDateInputValue } from '../utils/date';
 
 interface FormState {
   title: string;
@@ -26,11 +27,6 @@ interface Props {
   task?: Task | null;
   onSave: (data: Partial<FormState>) => Promise<void>;
   onClose: () => void;
-}
-
-function toDateInputValue(iso: string | null | undefined): string {
-  if (!iso) return '';
-  return iso.slice(0, 10); // "YYYY-MM-DD"
 }
 
 export default function TaskFormModal({ task, onSave, onClose }: Props) {
