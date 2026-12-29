@@ -1,72 +1,79 @@
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { RequestValidationError } from '../utils/httpError.js';
 
 /**
+ * Express itself falls back to 500 when an error carries a status outside
+ * 4xx/5xx; do the same, because res.status() throws on a non-integer or
+ * out-of-range value and a throwing error handler would hang the request.
+ */
+function resolveStatus(err) {
+  const status = err.statusCode ?? err.status;
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+}
+
+const fail = (res, status, message, extra) =>
+  res.status(status).json({ success: false, message, ...extra });
+
+/**
  * Centralized error-handling middleware.
  * Must be registered LAST (after all routes) with four parameters.
  *
- * Shape returned to clients:
- *   { success: false, message: "...", errors?: [...] }
- *
- * Stack traces are suppressed in production.
+ * Every error leaves as { success: false, message, errors? }.
+ * Outside production the response also carries `stack` to speed up debugging.
  */
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
-  const isDev = !env.isProduction;
+  // Once the response has started there is no room for a JSON body. Hand the
+  // error to Express's default handler, which closes the connection.
+  if (res.headersSent) return next(err);
 
-  // ── Mongoose validation error ──────────────────────────────────────────────
+  // ── Request validation (Zod, via the validate middleware) ──────────────────
+  if (err instanceof RequestValidationError) {
+    return fail(res, 422, err.message, { errors: err.errors });
+  }
+
+  // ── Mongoose schema validation ─────────────────────────────────────────────
   if (err instanceof mongoose.Error.ValidationError) {
     const errors = Object.values(err.errors).map((e) => ({
       field: e.path,
       message: e.message,
     }));
-    return res.status(422).json({
-      success: false,
-      message: 'Validation failed',
-      errors,
-    });
+    return fail(res, 422, 'Validation failed', { errors });
   }
 
-  // ── Mongoose duplicate key ─────────────────────────────────────────────────
+  // ── Duplicate key (unique index) ───────────────────────────────────────────
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue ?? {})[0] ?? 'field';
-    return res.status(409).json({
-      success: false,
-      message: `${field.charAt(0).toUpperCase() + field.slice(1)} already exists`,
-    });
+    return fail(res, 409, `${field.charAt(0).toUpperCase() + field.slice(1)} already exists`);
   }
 
-  // ── Mongoose bad ObjectId ──────────────────────────────────────────────────
+  // ── Malformed ObjectId ─────────────────────────────────────────────────────
   if (err instanceof mongoose.Error.CastError && err.kind === 'ObjectId') {
-    return res.status(400).json({
-      success: false,
-      message: 'Invalid resource ID format',
-    });
-  }
-
-  // ── Zod validation (surfaced via validate middleware) ──────────────────────
-  if (err instanceof RequestValidationError) {
-    return res.status(422).json({
-      success: false,
-      message: err.message,
-      errors: err.errors,
-    });
+    return fail(res, 400, 'Invalid resource ID format');
   }
 
   // ── JWT errors ─────────────────────────────────────────────────────────────
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({ success: false, message: 'Invalid token' });
-  }
-  if (err.name === 'TokenExpiredError') {
-    return res.status(401).json({ success: false, message: 'Token has expired' });
+  // TokenExpiredError and NotBeforeError both extend JsonWebTokenError, so
+  // matching by class (not by name) covers all three; the specific one first.
+  if (err instanceof jwt.TokenExpiredError) return fail(res, 401, 'Token has expired');
+  if (err instanceof jwt.JsonWebTokenError) return fail(res, 401, 'Invalid token');
+
+  // ── Everything else: errors with an explicit status, and unexpected ones ───
+  const status = resolveStatus(err);
+
+  // Unexpected failures must be visible to whoever runs the server. The
+  // client never sees the detail in production (below), so the log is the
+  // only record of what went wrong.
+  if (status >= 500) {
+    console.error(`[error] ${req.method} ${req.originalUrl}`, err);
   }
 
-  // ── Application errors with explicit status ────────────────────────────────
-  const status = err.statusCode ?? err.status ?? 500;
-  return res.status(status).json({
-    success: false,
-    message: err.message || 'An unexpected error occurred',
-    ...(isDev && { stack: err.stack }),
-  });
+  // A 5xx message can carry internals (driver errors with host names, file
+  // paths). Show it in development; in production answer generically.
+  // 4xx messages are written for the client and always shown.
+  const showDetail = status < 500 || !env.isProduction;
+  const message = showDetail ? err.message || 'An unexpected error occurred' : 'Internal server error';
+
+  return fail(res, status, message, !env.isProduction && { stack: err.stack });
 }
