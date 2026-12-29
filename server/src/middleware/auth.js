@@ -1,11 +1,11 @@
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { verifyToken } from '../services/auth.service.js';
 import { createError } from '../utils/httpError.js';
 
 /**
- * Verifies the Bearer JWT in the Authorization header.
- * Attaches the full user document (minus password) to req.user.
+ * Verifies the Bearer JWT in the Authorization header and attaches the
+ * user document to req.user. The password hash is never loaded: the schema
+ * marks it select:false.
  */
 export async function protect(req, res, next) {
   const header = req.headers.authorization;
@@ -13,10 +13,12 @@ export async function protect(req, res, next) {
     return next(createError(401, 'No token provided'));
   }
 
-  const token = header.split(' ')[1];
-  const payload = jwt.verify(token, env.jwtSecret); // throws JsonWebTokenError / TokenExpiredError
+  // Throws JsonWebTokenError / TokenExpiredError. Express 5 forwards a
+  // rejected promise from an async middleware to the error handler, which
+  // answers 401, so there is deliberately no try/catch here.
+  const payload = verifyToken(header.slice('Bearer '.length));
 
-  const user = await User.findById(payload.sub).select('-password');
+  const user = await User.findById(payload.sub);
   if (!user) {
     return next(createError(401, 'User no longer exists'));
   }
