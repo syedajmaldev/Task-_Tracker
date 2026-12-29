@@ -8,11 +8,21 @@ import { createError } from '../utils/httpError.js';
 // make offline guessing expensive, fast enough for an interactive login.
 const BCRYPT_ROUNDS = 12;
 
+// Accept exactly the algorithm we issue. Without an `algorithms` list,
+// jsonwebtoken accepts HS256, HS384 and HS512 for a string secret, which is
+// more than this server ever signs, and the library's own advice is to always
+// pin it (it also keeps a future move to asymmetric keys from opening an
+// algorithm-confusion hole).
+const JWT_ALGORITHM = 'HS256';
+
 export const hashPassword = (plain) => bcrypt.hash(plain, BCRYPT_ROUNDS);
 
 /** Sign a JWT whose subject is the user's id. */
 export function signToken(userId) {
-  return jwt.sign({ sub: String(userId) }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+  return jwt.sign({ sub: String(userId) }, env.jwtSecret, {
+    algorithm: JWT_ALGORITHM,
+    expiresIn: env.jwtExpiresIn,
+  });
 }
 
 /**
@@ -20,7 +30,7 @@ export function signToken(userId) {
  * TokenExpiredError, which the central error handler maps to 401.
  */
 export function verifyToken(token) {
-  return jwt.verify(token, env.jwtSecret);
+  return jwt.verify(token, env.jwtSecret, { algorithms: [JWT_ALGORITHM] });
 }
 
 /** The user shape clients receive: never the password hash. */
