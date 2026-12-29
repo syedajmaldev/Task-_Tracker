@@ -18,6 +18,13 @@ const DEFAULT_FILTERS: TaskFilters = {
   limit: 10,
 };
 
+// Strip empty-string filter values so the server ignores them
+function toParams(filters: TaskFilters): Partial<TaskFilters> {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, v]) => v !== '')
+  ) as Partial<TaskFilters>;
+}
+
 export function useTasks() {
   const [state, setState] = useState<TasksState>({
     data: null,
@@ -40,16 +47,24 @@ export function useTasks() {
 
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
-      // Strip empty-string filter values so the server ignores them
-      const params = Object.fromEntries(
-        Object.entries(active).filter(([, v]) => v !== '')
-      );
       // The signal makes a superseded request reject with CanceledError
       // (handled below) instead of overwriting newer results when it lands late.
-      const [taskRes, statsRes] = await Promise.all([
-        tasksApi.list(params as Partial<TaskFilters>, controller.signal),
+      const [firstRes, statsRes] = await Promise.all([
+        tasksApi.list(toParams(active), controller.signal),
         tasksApi.stats(controller.signal),
       ]);
+      let taskRes = firstRes;
+
+      // The requested page can disappear (its last task was deleted, or edited
+      // out of the active filter). Fall back to the new last page instead of
+      // showing an empty list while matching tasks still exist.
+      const { items, total, totalPages } = taskRes.data.data;
+      if (items.length === 0 && total > 0 && active.page > totalPages) {
+        const clamped = { ...active, page: totalPages };
+        setFilters(clamped);
+        taskRes = await tasksApi.list(toParams(clamped), controller.signal);
+      }
+
       setState({
         data: taskRes.data.data,
         stats: statsRes.data.data,
