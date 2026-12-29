@@ -27,17 +27,22 @@ export default function DashboardPage() {
   // second call cancelling the first).
   useEffect(() => { void fetchTasks(); }, [fetchTasks]);
 
+  // A save or delete error describes the last attempt only. Opening or closing
+  // the modal starts a new one, so the old message must not carry over.
   const openCreate = useCallback(() => {
+    setActionError('');
     setEditingTask(null);
     setModalOpen(true);
   }, []);
 
   const openEdit = useCallback((task: Task) => {
+    setActionError('');
     setEditingTask(task);
     setModalOpen(true);
   }, []);
 
   const closeModal = useCallback(() => {
+    setActionError('');
     setModalOpen(false);
     setEditingTask(null);
   }, []);
@@ -74,6 +79,10 @@ export default function DashboardPage() {
     [deleteTask, fetchTasks]
   );
 
+  // While the modal is open it shows the save error itself; the page banner
+  // is behind the backdrop, and two alerts would announce the message twice.
+  const pageError = error || (modalOpen ? '' : actionError);
+
   return (
     <div className="dashboard">
       {/* ── Header ─────────────────────────────────────────────────────── */}
@@ -106,9 +115,9 @@ export default function DashboardPage() {
         </div>
 
         {/* ── Errors ───────────────────────────────────────────────────── */}
-        {(error || actionError) && (
+        {pageError && (
           <p className="form-error-banner" role="alert">
-            {error || actionError}
+            {pageError}
           </p>
         )}
 
@@ -167,6 +176,7 @@ export default function DashboardPage() {
       {modalOpen && (
         <TaskFormModal
           task={editingTask}
+          error={actionError}
           onSave={handleSave}
           onClose={closeModal}
         />

@@ -24,6 +24,11 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   high: 'High',
 };
 
+// Field limits. The server enforces them (server/src/constants/task.js); the
+// form repeats the check so an over-long value is reported before a request.
+export const TASK_TITLE_MAX = 200;
+export const TASK_DESCRIPTION_MAX = 2000;
+
 // Type guards: turn the plain string a <select> reports into the union type
 // by checking it, instead of asserting it with `as`.
 export const isTaskStatus = (value: string): value is TaskStatus =>

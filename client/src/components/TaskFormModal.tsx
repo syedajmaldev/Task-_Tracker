@@ -9,6 +9,8 @@ import {
   TASK_PRIORITIES,
   STATUS_LABELS,
   PRIORITY_LABELS,
+  TASK_TITLE_MAX,
+  TASK_DESCRIPTION_MAX,
   isTaskStatus,
   isTaskPriority,
 } from '../constants/task';
@@ -27,11 +29,17 @@ interface FormState {
 
 interface Props {
   task?: Task | null;
+  /**
+   * Why the last save failed. A failed save leaves the modal open, and the
+   * dashboard's own banner sits underneath the backdrop, so the message has
+   * to be shown here, next to the button that was just pressed.
+   */
+  error?: string;
   onSave: (data: CreateTaskPayload) => Promise<void>;
   onClose: () => void;
 }
 
-export default function TaskFormModal({ task, onSave, onClose }: Props) {
+export default function TaskFormModal({ task, error, onSave, onClose }: Props) {
   const [form, setForm] = useState<FormState>({
     title:       task?.title       ?? '',
     description: task?.description ?? '',
@@ -56,7 +64,9 @@ export default function TaskFormModal({ task, onSave, onClose }: Props) {
   function validate(): Record<string, string> {
     const e: Record<string, string> = {};
     if (!form.title.trim()) e.title = 'Title is required';
-    else if (form.title.trim().length > 200) e.title = 'Title cannot exceed 200 characters';
+    else if (form.title.trim().length > TASK_TITLE_MAX) e.title = `Title cannot exceed ${TASK_TITLE_MAX} characters`;
+    // Measured after trimming, because the trimmed text is what is sent and stored.
+    if (form.description.trim().length > TASK_DESCRIPTION_MAX) e.description = `Description cannot exceed ${TASK_DESCRIPTION_MAX} characters`;
     return e;
   }
 
@@ -102,6 +112,8 @@ export default function TaskFormModal({ task, onSave, onClose }: Props) {
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="modal-body">
+            {error && <p className="form-error-banner" role="alert">{error}</p>}
+
             <div className="form-group">
               <label htmlFor="m-title">Title *</label>
               <input
@@ -123,7 +135,10 @@ export default function TaskFormModal({ task, onSave, onClose }: Props) {
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                className={errors.description ? 'invalid' : ''}
+                aria-describedby={errors.description ? 'm-desc-err' : undefined}
               />
+              {errors.description && <span id="m-desc-err" className="field-error">{errors.description}</span>}
             </div>
 
             <div className="form-row">
