@@ -13,6 +13,9 @@ const userSchema = new Schema(
     email: {
       type: String,
       required: [true, 'Email is required'],
+      // `unique` creates the index that login looks emails up by. Declaring it
+      // here and again with schema.index() made Mongoose warn about a
+      // duplicate index on every start.
       unique: true,
       lowercase: true,
       trim: true,
@@ -27,8 +30,5 @@ const userSchema = new Schema(
   },
   { timestamps: true }
 );
-
-// Explicit index — email lookups during login
-userSchema.index({ email: 1 }, { unique: true });
 
 export const User = model('User', userSchema);

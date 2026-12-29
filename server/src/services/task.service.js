@@ -73,8 +73,14 @@ export async function listTasks(userId, { search, status, priority, sortOrder, p
   // and last when descending.
   const direction = sortOrder === 'desc' ? -1 : 1;
 
+  // _id is the tiebreaker: many tasks share a due date (all undated ones
+  // tie), and without a unique key their relative order is not guaranteed, so
+  // paging could repeat or skip a task. Both keys use the same direction so
+  // the { userId, dueDate, _id } index serves either order (see models/Task.js).
+  const sort = { dueDate: direction, _id: direction };
+
   const [items, total] = await Promise.all([
-    Task.find(filter).sort({ dueDate: direction }).skip((page - 1) * limit).limit(limit).lean(),
+    Task.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Task.countDocuments(filter),
   ]);
 
