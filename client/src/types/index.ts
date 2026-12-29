@@ -46,6 +46,19 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+/** One failed field in a validation error response. */
+export interface ApiFieldError {
+  field: string;
+  message: string;
+}
+
+/** Body of every error response: { success: false, message, errors? }. */
+export interface ApiErrorBody {
+  success: false;
+  message: string;
+  errors?: ApiFieldError[];
+}
+
 export interface AuthResponse {
   token: string;
   user: User;

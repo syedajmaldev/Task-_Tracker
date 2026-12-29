@@ -18,6 +18,4 @@ export const authApi = {
 
   login: (payload: LoginPayload) =>
     api.post<ApiResponse<AuthResponse>>('/auth/login', payload),
-
-  me: () => api.get<ApiResponse<{ user: AuthResponse['user'] }>>('/auth/me'),
 };

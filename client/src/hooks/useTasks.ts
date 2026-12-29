@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { tasksApi } from '../api/tasks';
+import { getApiErrorMessage, isRequestCanceled } from '../api/errors';
 import type { Task, PaginatedTasks, StatusStat, TaskFilters } from '../types';
 
 interface TasksState {
@@ -72,11 +73,9 @@ export function useTasks() {
         error: null,
       });
     } catch (err: unknown) {
-      if ((err as { name?: string }).name === 'CanceledError') return;
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        ?? 'Failed to load tasks';
-      setState((s) => ({ ...s, loading: false, error: message }));
+      // A superseded request was aborted on purpose; the newer one owns the state.
+      if (isRequestCanceled(err)) return;
+      setState((s) => ({ ...s, loading: false, error: getApiErrorMessage(err, 'Failed to load tasks') }));
     }
   }, [filters]);
 

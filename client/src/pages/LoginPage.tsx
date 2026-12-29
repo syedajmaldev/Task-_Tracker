@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/auth';
+import { getApiErrorMessage } from '../api/errors';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function LoginPage() {
@@ -32,10 +33,7 @@ export default function LoginPage() {
       login(res.data.data.token, res.data.data.user);
       navigate('/');
     } catch (err: unknown) {
-      setApiError(
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        ?? 'Login failed. Please try again.'
-      );
+      setApiError(getApiErrorMessage(err, 'Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }

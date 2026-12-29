@@ -19,9 +19,8 @@ api.interceptors.request.use((config) => {
 // and wipes both the form and the error.
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
-    const isLoginRequest = String(err.config?.url ?? '').endsWith('/auth/login');
-    if (err.response?.status === 401 && !isLoginRequest) {
+  (err: unknown) => {
+    if (axios.isAxiosError(err) && err.response?.status === 401 && !err.config?.url?.endsWith('/auth/login')) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';

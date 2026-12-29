@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { getApiErrorMessage } from '../api/errors';
 import { useAuth } from '../contexts/AuthContext';
 import { useTasks } from '../hooks/useTasks';
 import TaskCard from '../components/TaskCard';
@@ -50,10 +51,7 @@ export default function DashboardPage() {
         closeModal();
         fetchTasks();
       } catch (err: unknown) {
-        setActionError(
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-          ?? 'Failed to save task'
-        );
+        setActionError(getApiErrorMessage(err, 'Failed to save task'));
       }
     },
     [editingTask, createTask, updateTask, closeModal, fetchTasks]
@@ -67,10 +65,7 @@ export default function DashboardPage() {
         await deleteTask(id);
         fetchTasks();
       } catch (err: unknown) {
-        setActionError(
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-          ?? 'Failed to delete task'
-        );
+        setActionError(getApiErrorMessage(err, 'Failed to delete task'));
       }
     },
     [deleteTask, fetchTasks]

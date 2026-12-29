@@ -18,9 +18,6 @@ export const tasksApi = {
   stats: (signal?: AbortSignal) =>
     api.get<ApiResponse<StatusStat[]>>('/tasks/stats/by-status', { signal }),
 
-  getById: (id: string) =>
-    api.get<ApiResponse<Task>>(`/tasks/${id}`),
-
   create: (payload: CreateTaskPayload) =>
     api.post<ApiResponse<Task>>('/tasks', payload),
 
