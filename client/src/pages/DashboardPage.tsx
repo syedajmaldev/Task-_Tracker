@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getApiErrorMessage } from '../api/errors';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useTasks } from '../hooks/useTasks';
 import TaskCard from '../components/TaskCard';
 import TaskFiltersBar from '../components/TaskFilters';
