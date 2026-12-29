@@ -1,7 +1,7 @@
-import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 
+import { env, assertServerEnv } from './config/env.js';
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
 import taskRoutes from './routes/task.routes.js';
@@ -11,7 +11,7 @@ const app = express();
 
 // ── Middleware ─────────────────────────────────────────────────────────────
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
+  origin: env.clientOrigin,
   credentials: true,
 }));
 app.use(express.json());
@@ -30,13 +30,12 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 // ── Start ──────────────────────────────────────────────────────────────────
-const PORT = parseInt(process.env.PORT ?? '5000', 10);
-
 (async () => {
   try {
+    assertServerEnv();
     await connectDB();
-    app.listen(PORT, () => {
-      console.log(`[server] Running on http://localhost:${PORT} (${process.env.NODE_ENV ?? 'development'})`);
+    app.listen(env.port, () => {
+      console.log(`[server] Running on http://localhost:${env.port} (${env.nodeEnv})`);
     });
   } catch (err) {
     console.error('[server] Failed to start:', err.message);

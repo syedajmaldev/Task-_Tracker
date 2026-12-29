@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 
 /**
  * Centralized error-handling middleware.
@@ -11,7 +12,7 @@ import mongoose from 'mongoose';
  */
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
-  const isDev = process.env.NODE_ENV !== 'production';
+  const isDev = !env.isProduction;
 
   // ── Mongoose validation error ──────────────────────────────────────────────
   if (err instanceof mongoose.Error.ValidationError) {

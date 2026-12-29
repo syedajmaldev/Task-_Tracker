@@ -7,9 +7,9 @@
  * Usage:  npm run seed   (from server/)
  */
 
-import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { Task } from '../models/Task.js';
 
@@ -36,10 +36,9 @@ function daysFromNow(n) {
 }
 
 async function seed() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error('MONGODB_URI is not set');
+  if (!env.mongodbUri) throw new Error('MONGODB_URI is not set');
 
-  await mongoose.connect(uri);
+  await mongoose.connect(env.mongodbUri);
   console.log('[seed] Connected to MongoDB');
 
   for (const userData of SEED_USERS) {

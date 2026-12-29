@@ -1,12 +1,13 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { createError } from '../middleware/errorHandler.js';
 
 /** Sign a JWT scoped to userId */
 function signToken(userId) {
-  return jwt.sign({ sub: userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  return jwt.sign({ sub: userId }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
   });
 }
 

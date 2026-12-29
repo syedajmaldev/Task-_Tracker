@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { createError } from './errorHandler.js';
 
@@ -13,7 +14,7 @@ export async function protect(req, res, next) {
   }
 
   const token = header.split(' ')[1];
-  const payload = jwt.verify(token, process.env.JWT_SECRET); // throws JsonWebTokenError / TokenExpiredError
+  const payload = jwt.verify(token, env.jwtSecret); // throws JsonWebTokenError / TokenExpiredError
 
   const user = await User.findById(payload.sub).select('-password');
   if (!user) {
